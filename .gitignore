@@ -1,0 +1,45 @@
+# Environment and secret files (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies
+node_modules/
+
+# Backups and legacy project archives
+backups/
+*.backup
+*.backup.*
+*.bak
+server_backup.js
+original-files/
+12.2.3
+
+# Database dumps and local database files (keep schema.sql tracked)
+*dump*.sql
+*.dump
+*.dump.sql
+*.sql.gz
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs and temporary files
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+tmp/
+temp/
+*.tmp
+
+# OS and editor artifacts
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/

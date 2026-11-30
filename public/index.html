@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>ShopMart - NextGen E-Commerce Platform</title>
+<!-- Modern Font & FontAwesome Icons -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+
+<link href="/style.css" rel="stylesheet"/></head>
+<body>
+<!-- 🔔 Notification Container -->
+<div id="toastContainer"></div>
+<!-- Top Navigation Bar -->
+<nav class="navbar">
+<a class="navbar-logo" href="#" onclick="closePages()">ShopMart</a>
+<div class="search-container">
+<select class="search-category" id="searchCategorySelect">
+<option value="all">All Departments</option>
+<option value="anime">Anime Merch</option>
+<option value="tech">Tech &amp; Mobile</option>
+<option value="diy">DIY &amp; Modding</option>
+<option value="fashion">Fashion</option>
+<option value="beauty">Beauty</option>
+<option value="home">Home Decor</option>
+<option value="sports">Sports</option>
+<option value="books">Books</option>
+<option value="art">Digital Art</option>
+</select>
+<input class="search-input" id="searchInput" placeholder="Search by title, brand, or feature..." type="text"/>
+<button class="search-btn" id="searchBtn"><i class="fas fa-search"></i></button>
+</div>
+<div class="nav-links"><a class="nav-item admin-nav-link" href="/admin.html">Admin<br/><b>Dashboard</b></a>
+<a class="nav-item" id="loginBtn">Hello, Sign In<br/><b>Your Account</b></a>
+<a class="nav-item cart-icon" id="cartBtn"><i class="fas fa-shopping-bag"></i> <b>Bag <span class="cart-badge" id="cartCount">0</span></b></a>
+</div>
+</nav>
+<!-- Main Home Page View -->
+<div id="homePage">
+<!-- Interactive Category Slider -->
+<div class="category-wrapper">
+<div class="category-slider" id="categorySlider">
+<div class="category-chip active" data-category="all"><i class="fas fa-border-all"></i> Explore All</div>
+<div class="category-chip chip-anime" data-category="anime"><i class="fas fa-mask"></i> Anime Merch</div>
+<div class="category-chip" data-category="tech"><i class="fas fa-laptop"></i> Tech &amp; Mobile</div>
+<div class="category-chip" data-category="diy"><i class="fas fa-microchip"></i> DIY &amp; Modding</div>
+<div class="category-chip" data-category="fashion"><i class="fas fa-tshirt"></i> Fashion</div>
+<div class="category-chip" data-category="beauty"><i class="fas fa-pump-soap"></i> Beauty</div>
+<div class="category-chip" data-category="home"><i class="fas fa-couch"></i> Home Decor</div>
+<div class="category-chip" data-category="sports"><i class="fas fa-dumbbell"></i> Sports</div>
+<div class="category-chip" data-category="books"><i class="fas fa-book"></i> Books</div>
+<div class="category-chip" data-category="art"><i class="fas fa-palette"></i> Digital Art</div>
+</div>
+</div>
+<div class="container">
+<!-- Promotional Hero Banner -->
+<div class="banner">
+<div class="banner-content">
+<h2>Elevate Your Lifestyle</h2>
+<p>Exclusive anime collectibles, pro tech hardware, and curated lifestyle essentials.</p>
+<div class="coupon-pill"><i class="fas fa-tag"></i> Use Code: <b>NEXTGEN20</b> for 20% OFF at Checkout!</div>
+</div>
+</div>
+<!-- 🎛️ STICKY SORT & FILTER BAR -->
+<div class="catalog-controls">
+<div class="catalog-status" id="catalogCount">Showing all items</div>
+<div>
+<label style="font-size: 13px; font-weight: 700; margin-right: 8px; color: #4b5563;">Sort By:</label>
+<select class="sort-select" id="sortSelect">
+<option value="featured">Featured Picks</option>
+<option value="low-high">Price: Low to High</option>
+<option value="high-low">Price: High to Low</option>
+<option value="rating">Top Customer Rated</option>
+</select>
+</div>
+</div>
+<!-- 🈳 EMPTY SEARCH STATE -->
+<div class="empty-search-state" id="emptySearchState">
+<i class="fas fa-box-open"></i>
+<h3>No Products Found</h3>
+<p>We couldn't find anything matching your search. Try checking a different category or clearing the search bar!</p>
+</div>
+<!-- Massive Dynamic Product Grid -->
+<div class="product-grid" id="productGrid"></div>
+</div>
+<footer>
+<div class="footer-col"><h4>Get to Know Us</h4><p>About Us</p><p>Careers</p><p>Sustainability</p></div>
+<div class="footer-col"><h4>Connect with Us</h4><p>Instagram</p><p>Twitter</p><p>Discord</p></div>
+<div class="footer-col"><h4>Make Money with Us</h4><p>Sell on ShopMart</p><p>Creator Affiliate</p></div>
+<div class="footer-col"><h4>Let Us Help You</h4><p>Your Account</p><p>Returns Centre</p><p>24/7 Support</p></div>
+</footer>
+<div class="footer-bottom">© 2026 ShopMart NextGen Platforms. All Rights Reserved.</div>
+</div>
+<!-- 🛒 FULL PAGE CART OVERLAY -->
+<div class="full-page-overlay" id="cartPageOverlay">
+<div class="back-btn" onclick="closePages()"><i class="fas fa-arrow-left"></i> Continue Shopping</div>
+<div class="cart-layout">
+<!-- Left: Order Summary -->
+<div class="cart-summary-box">
+<h3>Order Summary</h3>
+<div class="summary-row">
+<span>Total Items:</span>
+<span id="summaryTotalItems" style="font-weight: 700; color: #111;">0</span>
+</div>
+<div class="summary-row">
+<span>Subtotal:</span>
+<span id="summarySubtotal">₹0</span>
+</div>
+<div class="summary-row" id="discountRow" style="display:none; color: #16a34a;">
+<span>Discount (20%):</span>
+<span id="summaryDiscount">-₹0</span>
+</div>
+<div class="summary-row">
+<span>Delivery:</span>
+<span style="color: #16a34a; font-weight:700;">FREE</span>
+</div>
+<!-- Promo Code Box -->
+<div class="coupon-box">
+<input class="coupon-input" id="couponCodeInput" placeholder="Promo code (NEXTGEN20)" type="text"/>
+<button class="coupon-btn" onclick="applyCoupon()">Apply</button>
+</div>
+<div class="summary-row summary-total">
+<span>Estimated Total:</span>
+<span id="summaryTotalAmount">₹0</span>
+</div>
+<button class="btn-proceed" onclick="openCheckout()">Proceed to Checkout</button>
+<button class="btn-clear" onclick="clearCart()">Clear Cart</button>
+</div>
+<!-- Right: Item List -->
+<div class="cart-items-section">
+<div class="cart-header-title"><i class="fas fa-shopping-bag" style="color: #ff4b2b;"></i> Your Shopping Bag</div>
+<div id="cartFullItemsContainer"></div>
+</div>
+</div>
+</div>
+<!-- 💳 FULL PAGE CHECKOUT OVERLAY -->
+<div class="full-page-overlay" id="checkoutPageOverlay">
+<div class="back-btn" onclick="openCart()"><i class="fas fa-arrow-left"></i> Back to Bag</div>
+<div class="checkout-layout">
+<!-- Left: Final Summary -->
+<div class="cart-summary-box">
+<h3>Final Summary</h3>
+<div class="summary-row">
+<span>Total Items:</span>
+<span id="checkoutTotalItems" style="font-weight: 700; color: #111;">0</span>
+</div>
+<div class="summary-row summary-total">
+<span>Amount to Pay:</span>
+<span id="checkoutTotalAmount" style="color: #10b981;">₹0</span>
+</div>
+</div>
+<!-- Right: Checkout Form -->
+<div class="checkout-form-container">
+<h2>Secure Checkout</h2>
+<form id="checkoutForm">
+<div class="form-group">
+<label>Full Name</label>
+<input class="form-input" id="chkName" placeholder="e.g. Nilam Karmakar" required="" type="text"/>
+</div>
+<div class="form-group">
+<label>Email Address</label>
+<input class="form-input" id="chkEmail" required="" type="email" />
+</div>
+<div class="form-group">
+<label>Phone Number</label>
+<input class="form-input" id="chkPhone" pattern="[0-9]{10}" placeholder="10-digit mobile number" required="" type="text"/>
+</div>
+<div class="form-group">
+<label>Delivery Address</label>
+<textarea class="form-input" id="chkAddress" placeholder="Enter full street address and PIN" required=""></textarea>
+</div>
+<div class="form-group">
+<label>Select Payment Method</label>
+<select class="form-input" id="chkPayment">
+<option value="Cash on Delivery">Cash on Delivery</option>
+<option value="Online Payment (Razorpay)">Online Payment (UPI / Card / Net Banking - Razorpay)</option>
+</select>
+</div>
+<button class="btn-proceed" style="background: linear-gradient(135deg, #10b981, #059669);" type="submit"><i class="fas fa-lock"></i> Confirm &amp; Place Order</button>
+</form>
+</div>
+</div>
+</div>
+<!-- Product Details Modal (Quick View) -->
+<div class="modal-overlay" id="productModalOverlay">
+<div class="modal-content product-modal">
+<span class="close-btn" onclick="document.getElementById('productModalOverlay').style.display='none'"><i class="fas fa-times"></i></span>
+<div class="modal-split">
+<img alt="Product" id="modalImg" src=""/>
+<div class="modal-details">
+<h2 id="modalTitle">Product Title</h2>
+<p class="modal-credit" id="modalCredit"></p>
+<div class="product-price" id="modalPrice" style="font-size: 30px; font-weight: 800; color: #111;">₹0</div>
+<p id="modalDesc">Product description goes here...</p>
+<div class="modal-qty-picker">
+<label>Quantity:</label>
+<div class="modal-qty-controls">
+<button class="modal-qty-btn" onclick="changeModalQty(-1)" type="button">-</button>
+<span class="modal-qty-val" id="modalQtyVal">1</span>
+<button class="modal-qty-btn" onclick="changeModalQty(1)" type="button">+</button>
+</div>
+</div>
+<button class="add-to-cart" id="modalAddToCart" style="width: 250px; margin-top: 15px; padding: 14px;"><i class="fas fa-shopping-bag"></i> Add to Bag</button>
+</div>
+</div>
+</div>
+</div>
+<!-- 📋 ACCOUNT & PAST ORDERS MODAL -->
+<div class="modal-overlay" id="loginModalOverlay">
+<div class="modal-content small-modal" style="max-width: 550px; text-align: left;">
+<span class="close-btn" onclick="document.getElementById('loginModalOverlay').style.display='none'"><i class="fas fa-times"></i></span>
+<h2 style="margin-bottom: 15px; font-size: 22px;">Your Account</h2>
+<div style="background: #f8fafc; padding: 15px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #e2e8f0;"><div style="font-size:15px;font-weight:700;color:#111;">ShopMart Customer</div><div style="font-size:13px;color:#64748b;">Your recent orders are saved on the server.</div></div>
+<h3 style="font-size: 16px; font-weight: 700; margin-bottom: 15px;">Recent Orders</h3>
+<div id="accountOrdersList" style="max-height: 350px; overflow-y: auto; padding-right: 5px;">
+<!-- Dynamically populated past orders -->
+</div>
+</div>
+</div>
+<!-- 📄 Modern Order Confirmation Invoice Modal -->
+<div class="modal-overlay" id="receiptModalOverlay">
+<div class="modal-content receipt-modal">
+<span class="close-btn" onclick="document.getElementById('receiptModalOverlay').style.display='none'"><i class="fas fa-times"></i></span>
+<div class="receipt-card">
+<span class="receipt-badge"><i class="fas fa-check-circle"></i> Order Confirmed</span>
+<div class="receipt-header">
+<h3>ShopMart Official Receipt</h3>
+<div style="font-size: 13px; color: #888;">Order confirmation generated by ShopMart.</div>
+</div>
+<div class="receipt-meta">
+<div><b>Order ID:</b> <span id="recOrderId">-</span></div>
+<div><b>Date:</b> <span id="recDate">-</span></div>
+<div><b>Customer:</b> <span id="recCustomer">-</span></div>
+<div><b>Payment:</b> <span id="recPayment">-</span></div>
+<div style="grid-column: span 2;"><b>Shipping To:</b> <span id="recAddress">-</span></div>
+</div>
+<table class="receipt-table">
+<thead>
+<tr><th>Item</th><th>Qty</th><th style="text-align: right;">Amount</th></tr>
+</thead>
+<tbody id="recItemsBody"></tbody>
+</table>
+<div class="receipt-total-row">
+                    Total Paid: <span id="recTotalAmount" style="color: #ff4b2b;">₹0</span>
+</div>
+<div class="receipt-actions">
+<button class="btn-proceed" onclick="window.print()" style="margin: 0; background: #111;"><i class="fas fa-print"></i> Print Invoice</button>
+<button class="btn-proceed" onclick="closeReceiptModal()" style="margin: 0;">Continue Shopping</button>
+</div>
+</div>
+</div>
+</div>
+<!-- JAVASCRIPT LOGIC -->
+
+<script defer="True" src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script defer="True" src="/script.js"></script></body>
+</html>

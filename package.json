@@ -1,0 +1,28 @@
+
+{
+  "name": "shopmart-fullstack",
+  "version": "1.0.0",
+  "description": "ShopMart ecommerce college project using Node.js, Express and MySQL",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "express-mysql-session": "^3.0.3",
+    "helmet": "^8.1.0",
+    "express-rate-limit": "^8.0.0",
+    "mysql2": "^3.11.5",
+    "razorpay": "^2.9.6"
+  },
+  "overrides": {
+  "mysql2": "$mysql2"
+}
+}
