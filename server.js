@@ -92,12 +92,18 @@ const razorpayClient = isRazorpayConfigured
     ? new Razorpay({ key_id: razorpayKeyId, key_secret: razorpayKeySecret })
     : null;
 
+const dbHost = String(process.env.DB_HOST || 'localhost').trim();
+const allowPublicKeyRetrieval =
+    process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true' ||
+    dbHost.toLowerCase().endsWith('.railway.internal');
+
 const pool = mysql.createPool({
-    host: process.env.DB_HOST || 'localhost',
+    host: dbHost,
     port: Number(process.env.DB_PORT || 3306),
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || '',
     database: process.env.DB_NAME || 'shopmart',
+    allowPublicKeyRetrieval,
     waitForConnections: true,
     connectionLimit: 10,
     decimalNumbers: true
