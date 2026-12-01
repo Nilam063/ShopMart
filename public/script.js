@@ -89,6 +89,214 @@ function stockMarkup(stock) {
     return `<span class="stock-label stock-in">In Stock (${stock} available)</span>`;
 }
 
+const SEARCH_STOP_WORDS = new Set([
+    'a', 'an', 'and', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with'
+]);
+
+const SEARCH_SYNONYM_GROUPS = [
+    ['mobile', 'phone', 'smartphone', 'cellphone', 'handset', 'android', 'galaxy', 'samsung', 'iphone', '5g'],
+    ['headphone', 'headset', 'earphone', 'earbud', 'airpod', 'bud', 'tws', 'audio', 'music', 'sony', 'realme', 'anc'],
+    ['laptop', 'notebook', 'macbook', 'computer', 'pc', 'desktop', 'workstation', 'apple', 'mac'],
+    ['keyboard', 'keypad', 'mechanical', 'gaming', 'razer', 'rgb'],
+    ['monitor', 'display', 'screen', '4k', 'uhd', 'ips', 'hdr', 'tv'],
+    ['tech', 'electronic', 'electronics', 'gadget', 'device', 'diy', 'hardware', 'circuit', 'solder', 'soldering', 'iron', 'multimeter', 'motherboard', 'connector', 'jack', 'wire', 'wiring', 'raspberry', 'pi', 'robotics', 'microcontroller'],
+    ['shoe', 'sneaker', 'trainer', 'running', 'footwear', 'kick', 'nike', 'jogging'],
+    ['tshirt', 't-shirt', 'tee', 'shirt', 'top', 'cotton', 'apparel'],
+    ['dress', 'maxi', 'gown', 'frock', 'floral', 'women', 'womens', 'ladies'],
+    ['jacket', 'coat', 'hoodie', 'cloak', 'robe', 'denim', 'outerwear'],
+    ['clothes', 'clothing', 'fashion', 'wear', 'outfit', 'garment', 'apparel'],
+    ['watch', 'smartwatch', 'timepiece', 'wrist', 'wristband', 'tracker', 'fitness', 'fossil'],
+    ['sunglass', 'sunglasses', 'glass', 'glasses', 'eyewear', 'shade', 'shades', 'goggle', 'goggles', 'aviator', 'specs'],
+    ['perfume', 'fragrance', 'scent', 'cologne', 'deodorant', 'deo', 'edp', 'parfum', 'chanel', 'aroma'],
+    ['skincare', 'skin', 'lotion', 'cream', 'moisturizer', 'moisturiser', 'serum', 'face', 'facial', 'spf', 'sunscreen', 'cerave', 'vitaminc'],
+    ['makeup', 'cosmetic', 'cosmetics', 'beauty', 'brush', 'palette', 'kit'],
+    ['sofa', 'couch', 'settee', 'seater', 'furniture', 'chair', 'seating', 'living'],
+    ['lamp', 'light', 'lighting', 'bulb', 'table', 'desk', 'bedside'],
+    ['candle', 'aromatherapy', 'scented', 'wax', 'soy', 'lavender', 'vanilla'],
+    ['plant', 'pot', 'potted', 'monstera', 'greenery', 'indoor', 'flower', 'leaf', 'garden'],
+    ['gym', 'fitness', 'workout', 'exercise', 'dumbbell', 'weight', 'barbell', 'sport', 'sports', 'training'],
+    ['yoga', 'mat', 'pilates', 'stretching', 'exercise'],
+    ['book', 'novel', 'read', 'reading', 'paperback', 'guide', 'programming', 'coding', 'web', 'habit', 'atomic', 'bestseller', 'self', 'help', 'selfhelp', 'motivation'],
+    ['manga', 'comic', 'anthology', 'graphic', 'anime', 'otaku'],
+    ['anime', 'otaku', 'naruto', 'shippuden', 'dbz', 'dragonball', 'saiyan', 'goku', 'demonslayer', 'katana', 'sword', 'blade', 'onepiece', 'luffy', 'hat', 'straw', 'akatsuki', 'cosplay', 'figure', 'figurine', 'action', 'collectible', 'toy'],
+    ['art', 'artwork', 'poster', 'wall', 'canvas', 'painting', 'portrait', 'print', 'frame', 'framed', 'cyberpunk', 'neon', 'decor', 'decoration']
+];
+
+function stemSearchWord(word) {
+    if (word.length <= 3) return word;
+    if (word.endsWith('ies') && word.length > 4) return word.slice(0, -3) + 'y';
+    if (word.endsWith('es') && word.length > 4 && !word.endsWith('shoes')) return word.slice(0, -2);
+    if (word.endsWith('s') && !word.endsWith('ss') && word.length > 3) return word.slice(0, -1);
+    return word;
+}
+
+function tokenizeSearchText(text) {
+    const raw = String(text || '').toLowerCase();
+    const baseWords = raw.match(/[a-z0-9]+/g) || [];
+    const joinedHyphens = raw.replace(/-/g, '').match(/[a-z0-9]+/g) || [];
+    const tokens = new Set();
+
+    for (const w of [...baseWords, ...joinedHyphens]) {
+        if (!w) continue;
+        tokens.add(w);
+        tokens.add(stemSearchWord(w));
+    }
+    for (let i = 0; i < baseWords.length - 1; i++) {
+        const pair = baseWords[i] + baseWords[i + 1];
+        tokens.add(pair);
+        tokens.add(stemSearchWord(pair));
+    }
+    return Array.from(tokens);
+}
+
+const SEARCH_SYNONYM_MAP = (() => {
+    const map = new Map();
+    for (const group of SEARCH_SYNONYM_GROUPS) {
+        const expandedGroup = new Set();
+        for (const item of group) {
+            const clean = item.replace(/-/g, '');
+            expandedGroup.add(item);
+            expandedGroup.add(clean);
+            expandedGroup.add(stemSearchWord(clean));
+        }
+        for (const key of expandedGroup) {
+            if (!map.has(key)) map.set(key, new Set());
+            const target = map.get(key);
+            for (const val of expandedGroup) {
+                target.add(val);
+            }
+        }
+    }
+    return map;
+})();
+
+const SEARCH_SYNONYM_KEYS = Array.from(SEARCH_SYNONYM_MAP.keys());
+
+function editDistanceBounded(a, b, maxDist) {
+    if (a === b) return 0;
+    const lenA = a.length;
+    const lenB = b.length;
+    if (Math.abs(lenA - lenB) > maxDist) return maxDist + 1;
+
+    let prev = Array.from({ length: lenB + 1 }, (_, j) => j);
+    for (let i = 1; i <= lenA; i++) {
+        const curr = [i];
+        let rowMin = i;
+        for (let j = 1; j <= lenB; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            const val = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+            curr.push(val);
+            if (val < rowMin) rowMin = val;
+        }
+        if (rowMin > maxDist) return maxDist + 1;
+        prev = curr;
+    }
+    return prev[lenB];
+}
+
+function getSearchCandidates(token) {
+    const stem = stemSearchWord(token);
+    const direct = new Set([token, stem]);
+    const expanded = new Set();
+
+    for (const base of direct) {
+        const syns = SEARCH_SYNONYM_MAP.get(base);
+        if (syns) {
+            for (const s of syns) expanded.add(s);
+        }
+    }
+
+    const fuzzySynKeys = new Set();
+    const maxSynDist = token.length >= 6 ? 2 : token.length >= 4 ? 1 : 0;
+    if (maxSynDist > 0 && expanded.size === 0) {
+        for (const key of SEARCH_SYNONYM_KEYS) {
+            if (key.length >= 4 && editDistanceBounded(token, key, maxSynDist) <= maxSynDist) {
+                fuzzySynKeys.add(key);
+                const syns = SEARCH_SYNONYM_MAP.get(key);
+                if (syns) {
+                    for (const s of syns) expanded.add(s);
+                }
+            }
+        }
+    }
+
+    return { direct, expanded, fuzzySynKeys };
+}
+
+function scoreProductSearch(product, rawQuery) {
+    const q = String(rawQuery || '').trim().toLowerCase();
+    if (!q) return 1;
+
+    const nameText = String(product.name || '').toLowerCase();
+    const fullText = `${nameText} ${product.description || ''} ${product.category || ''} ${product.categories || ''}`.toLowerCase();
+
+    let score = 0;
+    if (nameText.includes(q)) score += 100;
+    else if (fullText.includes(q)) score += 60;
+
+    const rawWords = q.match(/[a-z0-9]+/g) || [];
+    const meaningfulWords = rawWords.filter(w => !SEARCH_STOP_WORDS.has(w));
+    const queryTokens = meaningfulWords.length ? meaningfulWords : rawWords;
+    if (!queryTokens.length) return 1;
+
+    const nameTokens = tokenizeSearchText(nameText);
+    const allTokens = tokenizeSearchText(fullText);
+    const nameSet = new Set(nameTokens);
+    const allSet = new Set(allTokens);
+
+    for (const token of queryTokens) {
+        const { direct, expanded } = getSearchCandidates(token);
+        let tokenScore = 0;
+
+        for (const cand of direct) {
+            if (nameSet.has(cand)) tokenScore = Math.max(tokenScore, 45);
+            else if (allSet.has(cand)) tokenScore = Math.max(tokenScore, 28);
+            else if (cand.length >= 3) {
+                if (nameTokens.some(t => t.startsWith(cand))) tokenScore = Math.max(tokenScore, 32);
+                else if (allTokens.some(t => t.startsWith(cand))) tokenScore = Math.max(tokenScore, 20);
+            }
+        }
+
+        if (!tokenScore && expanded.size > 0) {
+            for (const syn of expanded) {
+                if (nameSet.has(syn)) tokenScore = Math.max(tokenScore, 18);
+                else if (allSet.has(syn)) tokenScore = Math.max(tokenScore, 12);
+                else if (syn.length >= 4 && allTokens.some(t => t.startsWith(syn))) {
+                    tokenScore = Math.max(tokenScore, 10);
+                }
+            }
+        }
+
+        const maxDist = token.length >= 6 ? 2 : token.length >= 4 ? 1 : 0;
+        if (!tokenScore && maxDist > 0) {
+            const bestName = nameTokens.some(t => t.length >= 4 && editDistanceBounded(token, t, maxDist) <= maxDist);
+            const bestAny = !bestName && allTokens.some(t => t.length >= 4 && editDistanceBounded(token, t, maxDist) <= maxDist);
+            if (bestName) tokenScore = 9;
+            else if (bestAny) tokenScore = 6;
+        }
+
+        if (!tokenScore) {
+            // Also try bigram collapse if query had spaced compound like "t shirt" or "smart watch"
+            const joined = queryTokens.join('');
+            if (joined !== token && queryTokens.length > 1) {
+                const { direct: jDirect, expanded: jExpanded } = getSearchCandidates(joined);
+                const matchesJoined = Array.from(jDirect).some(c => allSet.has(c)) ||
+                    Array.from(jExpanded).some(s => allSet.has(s));
+                if (matchesJoined) {
+                    tokenScore = 15;
+                }
+            }
+        }
+
+        if (!tokenScore) {
+            return 0;
+        }
+        score += tokenScore;
+    }
+
+    return score;
+}
+
 function renderProducts() {
     const grid = $('productGrid');
     if (!grid) return;
@@ -106,20 +314,23 @@ function renderProducts() {
     const q = $('searchInput').value.trim().toLowerCase();
     const department = $('searchCategorySelect').value;
 
-    shown = shown.filter(p => {
-        const categories = String(p.categories || '').split(/\s+/);
-        const text = `${p.name} ${p.description} ${p.categories}`.toLowerCase();
-
-        const categoryMatch =
-            department === 'all' ||
-            categories.includes(department) ||
-            (department === 'tech' && String(p.categories || '').includes('diy'));
-
-        return categoryMatch && (!q || text.includes(q));
-    });
+    shown = shown
+        .filter(p => {
+            const categories = String(p.categories || '').split(/\s+/);
+            return (
+                department === 'all' ||
+                categories.includes(department) ||
+                (department === 'tech' && String(p.categories || '').includes('diy'))
+            );
+        })
+        .map(p => ({ ...p, _searchScore: scoreProductSearch(p, q) }))
+        .filter(p => p._searchScore > 0);
 
     const sort = $('sortSelect').value;
 
+    if (sort === 'featured' && q) {
+        shown.sort((a, b) => b._searchScore - a._searchScore || a.id - b.id);
+    }
     if (sort === 'low-high') shown.sort((a, b) => a.price - b.price);
     if (sort === 'high-low') shown.sort((a, b) => b.price - a.price);
     if (sort === 'rating') shown.sort((a, b) => b.rating - a.rating);
